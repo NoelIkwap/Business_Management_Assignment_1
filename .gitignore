@@ -5,17 +5,8 @@
 .Ruserdata
 *.Rproj
 
-# knitr / rmarkdown outputs
+# knitr / rmarkdown caches (keep HTML/docx/PDF/PNG tracked)
 *_files/
-*.html
-*.pdf
-
-# R's auto-generated plot device (from ggsave with ggplot)
-Rplots.pdf
-
-# Figures (regenerated on every run)
-figures/*
-!figures/.gitkeep
 
 # OS / editor
 .DS_Store
