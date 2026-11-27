@@ -1,0 +1,28 @@
+# R / RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+
+# knitr / rmarkdown outputs
+*_files/
+*.html
+*.pdf
+
+# R's auto-generated plot device (from ggsave with ggplot)
+Rplots.pdf
+
+# Figures (regenerated on every run)
+figures/*
+!figures/.gitkeep
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# R envs
+renv/library/
+.Renviron
