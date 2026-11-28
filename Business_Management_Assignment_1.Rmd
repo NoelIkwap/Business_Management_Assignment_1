@@ -18,8 +18,14 @@ DATA_FILE <- "Business_Management_Assignment 1.xlsx"
 ```{r}
 raw <- read_excel(DATA_FILE)
 names(raw) <- c("Customer","Age","Income","Expenditure","Loan")
-df <- raw %>% mutate(across(c(Income,Expenditure,Loan), ~ .x/1000)) %>%
-  as.data.frame()
+# the Excel cells are stored as text with thousands separators, so convert them first
+clean_num <- function(x) {
+  if (is.character(x)) x <- suppressWarnings(as.numeric(gsub(",", "", trimws(x))))
+  x
+}
+raw[-1] <- lapply(raw[-1], clean_num)
+df <- as.data.frame(raw)
+df[, c("Income","Expenditure","Loan")] <- df[, c("Income","Expenditure","Loan")] / 1000
 rownames(df) <- df$Customer; df$Customer <- NULL
 df
 missing_table <- data.frame(
@@ -36,6 +42,9 @@ miss <- is.na(df)
 miss %>% as.data.frame() %>% mutate(across(everything(),as.integer)) %>%
   group_by(across(everything())) %>%
   summarise(n=n(), .groups="drop")
+t.test(df$Age[is.na(df$Income)], df$Age[!is.na(df$Income)])
+t.test(df$Age[is.na(df$Expenditure)], df$Age[!is.na(df$Expenditure)])
+t.test(df$Age[is.na(df$Loan)], df$Age[!is.na(df$Loan)])
 ```
 
 ## (c) Income stats
@@ -43,10 +52,12 @@ miss %>% as.data.frame() %>% mutate(across(everything(),as.integer)) %>%
 inc <- df$Income
 c(Mean=mean(inc,na.rm=TRUE), Median=median(inc,na.rm=TRUE),
   SD=sd(inc,na.rm=TRUE), Skewness=e1071::skewness(inc,na.rm=TRUE,type=2))
-ggplot(data.frame(Income=inc),aes(x=Income)) +
+obs_inc <- data.frame(Income=inc[!is.na(inc)])
+ggplot(obs_inc,aes(x=Income)) +
   geom_histogram(bins=8,fill="steelblue",colour="white") +
   geom_vline(xintercept=mean(inc,na.rm=TRUE),linetype="dashed") +
   geom_vline(xintercept=median(inc,na.rm=TRUE),linetype="dotted")
+ggplot(obs_inc,aes(y=Income)) + geom_boxplot(fill="steelblue")
 ```
 
 ## (d) Mean / median imputation
@@ -61,6 +72,7 @@ df_imp[,c("Income","Income_mean","Income_median")]
 ```{r fig.height=7}
 df_imp %>% select(Income,Income_mean,Income_median) %>%
   pivot_longer(everything(),names_to="Method",values_to="Value") %>%
+  filter(!is.na(Value)) %>%
   ggplot(aes(x=Value,fill=Method)) +
   geom_histogram(bins=8,colour="white",alpha=.85) +
   facet_wrap(~Method,ncol=1) + theme_minimal()
@@ -69,7 +81,9 @@ df_imp %>% select(Income,Income_mean,Income_median) %>%
 ## (f) MICE multiple imputation
 ```{r}
 imp <- mice(df, m=20, method="pmm", seed=123, printFlag=FALSE)
-with(imp, mean(Income)) %>% pool() %>% summary()
+# pool() needs a model, so the mean is estimated with lm(Income ~ 1)
+fit_mean <- with(imp, lm(Income ~ 1))
+summary(pool(fit_mean), conf.int=TRUE)
 completed <- complete(imp,action="long",include=TRUE)
 completed %>% filter(.imp>0) %>% group_by(.id) %>%
   summarise(across(everything(),mean),.groups="drop") %>%
